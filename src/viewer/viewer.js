@@ -50,6 +50,7 @@ import JSON5 from "../../libs/json5-2.1.3/json5.mjs";
 import { Fetcher } from "../utils/Fetcher.js";
 import PotreeConfig from "../PotreeConfig.js";
 import { loadProject } from "./LoadProject.js";
+import { initLocalization, localizationOptions } from "./LocalizationSettings.js";
 import { GeoPackageLoader } from "../loader/GeoPackageLoader.js";
 import { updatePointClouds } from "../Potree_update_visibility.js";  // TODO(mkelnar) refactor
 import PotreeRefs from "../PotreeRefs.js";
@@ -1404,14 +1405,8 @@ export class Viewer extends EventDispatcher {
                 this.mapView = new MapView(this);
                 this.mapView.init();
 
-                i18n.init({
-                    lng: "en",
-                    fallbackLng: "en",
-                    resGetPath: PotreeConfig.resourcePath + "/lang/__lng__/__ns__.json",
-                    preload: ["en", "fr", "de", "jp", "se", "es", "zh", "it", "ca", "cs", "sk", "pl", "pt"],
-                    getAsync: true,
-                    debug: false
-                }, function (t) {
+                const sidebarLanguages = ["en", "fr", "de", "jp", "se", "es", "zh", "it", "ca", "cs", "sk", "pl", "pt"];
+                i18n.init(localizationOptions(PotreeConfig.resourcePath, sidebarLanguages), function (t) {
                     $("body").i18n();
                 });
 
@@ -1445,10 +1440,13 @@ export class Viewer extends EventDispatcher {
                 });
             });
         } else {
-            this.guiLoaded = true;
-            for (let task of this.guiLoadTasks) {
-                task();
-            }
+            initLocalization(i18n, PotreeConfig.resourcePath, () => {
+                $("body").i18n();
+                this.guiLoaded = true;
+                for (let task of this.guiLoadTasks) {
+                    task();
+                }
+            });
         }
 
         return this.promiseGuiLoaded();
